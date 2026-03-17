@@ -65,7 +65,7 @@ class InferenceParamsCalculatorModel5:
         return memory_mb
     
     def calculate_flops_yolo(self):
-        print("\n[Профилирование] Расчет FLOPs...")
+        print("\n[Profiling] Calculating FLOPs...")
         
         seg_flops = None
         cls_flops = None
@@ -93,7 +93,7 @@ class InferenceParamsCalculatorModel5:
         return seg_flops, cls_flops
     
     def profile_activation_memory_real(self):
-        print("\n[Профилирование] Память активаций...")
+        print("\n[Profiling] Activation memory...")
         
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
@@ -156,7 +156,7 @@ class InferenceParamsCalculatorModel5:
         return seg_activation_mem, cls_activation_mem
     
     def benchmark_inference_time_real(self, warmup_runs=3, benchmark_runs=10):
-        print(f"\n[Профилирование] Время inference GPU ({benchmark_runs} прогонов)...")
+        print(f"\n[Profiling] GPU inference time ({benchmark_runs} runs)...")
         
         seg_input = torch.randn(1, 3, 640, 640, device=self.device)
         self.seg_model.model.eval()
@@ -220,7 +220,7 @@ class InferenceParamsCalculatorModel5:
         }
     
     def benchmark_cpu_inference(self, warmup_runs=3, benchmark_runs=10):
-        print(f"\n[Профилирование] Время inference CPU ({benchmark_runs} прогонов)...")
+        print(f"\n[Profiling] CPU inference time ({benchmark_runs} runs)...")
         
         seg_model_device = next(self.seg_model.model.parameters()).device
         cls_model_device = next(self.cls_model.model.parameters()).device
@@ -273,9 +273,9 @@ class InferenceParamsCalculatorModel5:
             seg_time_std = 2.0
             cls_time_mean = 30.0
             cls_time_std = 1.0
-            print(f"  ⚠ Используются приблизительные значения CPU")
-            print(f"    YOLO11n-seg (CPU): ~{seg_time_mean:.2f} ms (приблизительно)")
-            print(f"    YOLO11n-cls (CPU): ~{cls_time_mean:.2f} ms (приблизительно)")
+            print(f"  ⚠ Approximate CPU values are being used")
+            print(f"    YOLO11n-seg (CPU): ~{seg_time_mean:.2f} ms (estimated)")
+            print(f"    YOLO11n-cls (CPU): ~{cls_time_mean:.2f} ms (estimated)")
         
         finally:
             self.seg_model.model = self.seg_model.model.to(seg_model_device)
@@ -311,11 +311,11 @@ class InferenceParamsCalculatorModel5:
         self.build_models()
         
         print("\n" + "="*100)
-        print("РЕАЛЬНЫЙ ОТЧЕТ ПАРАМЕТРОВ INFERENCE - MODEL 5".center(100))
+        print("REAL INFERENCE PARAMETER REPORT - MODEL 5".center(100))
         print("YOLO11n Segmentation + YOLO11n Classification".center(100))
         print("="*100)
         
-        print("\n[0] ИНФОРМАЦИЯ О СИСТЕМЕ")
+        print("\n[0] SYSTEM INFORMATION")
         print("-" * 100)
         
         sys_info = self.get_system_info()
@@ -324,8 +324,8 @@ class InferenceParamsCalculatorModel5:
         print(f"  Threads:                      {sys_info['cpu_threads']}")
         print(f"  Max Frequency:                {sys_info['cpu_freq_ghz']:.2f} GHz")
         print(f"\nRAM:")
-        print(f"  Всего:                        {sys_info['ram_total_gb']:>10.2f} GB")
-        print(f"  Доступно:                     {sys_info['ram_available_gb']:>10.2f} GB")
+        print(f"  Total:                        {sys_info['ram_total_gb']:>10.2f} GB")
+        print(f"  Available:                    {sys_info['ram_available_gb']:>10.2f} GB")
         
         if sys_info['gpu_available']:
             print(f"\nGPU:")
@@ -333,77 +333,77 @@ class InferenceParamsCalculatorModel5:
             print(f"  Memory:                       {sys_info['gpu_memory_gb']:>10.2f} GB")
             print(f"  Compute Capability:          {sys_info['gpu_compute_capability']}")
         else:
-            print(f"\nGPU: Не доступно (CPU-only режим)")
+            print(f"\nGPU: Not available (CPU-only mode)")
         
-        print("\n[1] ПАРАМЕТРЫ МОДЕЛЕЙ")
+        print("\n[1] MODEL PARAMETERS")
         print("-" * 100)
         
         seg_total, seg_trainable = self.count_parameters(self.seg_model)
         cls_total, cls_trainable = self.count_parameters(self.cls_model)
         
         print(f"\nYOLO11n-seg (Instance Segmentation):")
-        print(f"  Всего параметров:            {seg_total:>15,} ({seg_total/1e6:>8.2f}M)")
-        print(f"  Тренируемых параметров:      {seg_trainable:>15,} ({seg_trainable/1e6:>8.2f}M)")
+        print(f"  Total parameters:            {seg_total:>15,} ({seg_total/1e6:>8.2f}M)")
+        print(f"  Trainable parameters:        {seg_trainable:>15,} ({seg_trainable/1e6:>8.2f}M)")
         print(f"  Input size:                   640x640 (RGB)")
         
         print(f"\nYOLO11n-cls (Image Classification):")
-        print(f"  Всего параметров:            {cls_total:>15,} ({cls_total/1e6:>8.2f}M)")
-        print(f"  Тренируемых параметров:      {cls_trainable:>15,} ({cls_trainable/1e6:>8.2f}M)")
+        print(f"  Total parameters:            {cls_total:>15,} ({cls_total/1e6:>8.2f}M)")
+        print(f"  Trainable parameters:        {cls_trainable:>15,} ({cls_trainable/1e6:>8.2f}M)")
         print(f"  Input size:                   224x224 (RGB)")
         
         total_params = seg_total + cls_total
-        print(f"\nОбщие параметры (обе модели): {total_params:>12,} ({total_params/1e6:>8.2f}M)")
+        print(f"\nCombined parameters (both models): {total_params:>12,} ({total_params/1e6:>8.2f}M)")
         
-        print("\n[2] РАЗМЕР МОДЕЛЕЙ НА ДИСКЕ")
+        print("\n[2] MODEL FILE SIZE ON DISK")
         print("-" * 100)
         
         seg_size = self.get_model_size_mb('yolo11n-seg.pt')
         cls_size = self.get_model_size_mb('yolo11n-cls.pt')
         total_size = seg_size + cls_size
         
-        print(f"\nРазмер файлов моделей (.pt):")
+        print(f"\nModel file sizes (.pt):")
         print(f"  YOLO11n-seg.pt:               {seg_size:>15.2f} MB")
         print(f"  YOLO11n-cls.pt:               {cls_size:>15.2f} MB")
-        print(f"  Всего на диске:               {total_size:>15.2f} MB ({total_size/1024:.3f} GB)")
+        print(f"  Total on disk:                {total_size:>15.2f} MB ({total_size/1024:.3f} GB)")
         
-        print("\n[3] ПОТРЕБЛЕНИЕ ПАМЯТИ VRAM (GPU - FP32)")
+        print("\n[3] VRAM USAGE (GPU - FP32)")
         print("-" * 100)
         
         seg_memory = self.calculate_memory_usage(seg_total)
         cls_memory = self.calculate_memory_usage(cls_total)
         total_memory = seg_memory + cls_memory
         
-        print(f"\nВеса моделей в VRAM:")
+        print(f"\nModel weights in VRAM:")
         print(f"  YOLO11n-seg:                  {seg_memory:>15.2f} MB")
         print(f"  YOLO11n-cls:                  {cls_memory:>15.2f} MB")
-        print(f"  Всего весов:                  {total_memory:>15.2f} MB ({total_memory/1024:.3f} GB)")
+        print(f"  Total weights:                {total_memory:>15.2f} MB ({total_memory/1024:.3f} GB)")
         
         seg_act, cls_act = self.profile_activation_memory_real()
-        print(f"\nАктивации (forward pass, batch size=1):")
+        print(f"\nActivations (forward pass, batch size=1):")
         print(f"  YOLO11n-seg:                  {seg_act:>15.2f} MB (640x640)")
         print(f"  YOLO11n-cls:                  {cls_act:>15.2f} MB (224x224)")
-        print(f"  Всего активаций:              {seg_act + cls_act:>15.2f} MB")
+        print(f"  Total activations:            {seg_act + cls_act:>15.2f} MB")
         
         peak_memory_vram = total_memory + seg_act + cls_act
-        print(f"\nПиковая VRAM (веса + активации): {peak_memory_vram:>8.2f} MB ({peak_memory_vram/1024:.3f} GB)")
+        print(f"\nPeak VRAM (weights + activations): {peak_memory_vram:>8.2f} MB ({peak_memory_vram/1024:.3f} GB)")
         
-        print("\n[4] ПОТРЕБЛЕНИЕ ПАМЯТИ RAM (CPU)")
+        print("\n[4] RAM USAGE (CPU)")
         print("-" * 100)
         
         cpu_memory = total_memory * 1.2
-        print(f"\nВеса моделей в RAM:")
+        print(f"\nModel weights in RAM:")
         print(f"  YOLO11n-seg:                  {seg_memory*1.2:>15.2f} MB")
         print(f"  YOLO11n-cls:                  {cls_memory*1.2:>15.2f} MB")
-        print(f"  Всего весов:                  {cpu_memory:>15.2f} MB ({cpu_memory/1024:.3f} GB)")
+        print(f"  Total weights:                {cpu_memory:>15.2f} MB ({cpu_memory/1024:.3f} GB)")
         
         cpu_activation = (seg_act + cls_act) * 1.5
-        print(f"\nАктивации CPU (batch size=1):")
-        print(f"  Всего:                        {cpu_activation:>15.2f} MB")
+        print(f"\nCPU activations (batch size=1):")
+        print(f"  Total:                        {cpu_activation:>15.2f} MB")
         
         peak_memory_ram = cpu_memory + cpu_activation
-        print(f"\nПиковая RAM:                    {peak_memory_ram:>15.2f} MB ({peak_memory_ram/1024:.3f} GB)")
+        print(f"\nPeak RAM:                       {peak_memory_ram:>15.2f} MB ({peak_memory_ram/1024:.3f} GB)")
         
-        print("\n[5] ВЫЧИСЛИТЕЛЬНАЯ СЛОЖНОСТЬ (FLOPs)")
+        print("\n[5] COMPUTATIONAL COMPLEXITY (FLOPs)")
         print("-" * 100)
         
         seg_flops, cls_flops = self.calculate_flops_yolo()
@@ -413,109 +413,109 @@ class InferenceParamsCalculatorModel5:
             print(f"\nYOLO11n-seg (640x640):        {seg_flops:>15.2f} GFLOPs")
             print(f"YOLO11n-cls (224x224):        {cls_flops:>15.2f} GFLOPs")
             print(f"{'─'*50}")
-            print(f"Всего per inference:          {total_flops:>15.2f} GFLOPs")
+            print(f"Total per inference:          {total_flops:>15.2f} GFLOPs")
         
-        print("\n[6] БЕНЧМАРК ВРЕМЕНИ INFERENCE (GPU)")
+        print("\n[6] INFERENCE TIME BENCHMARK (GPU)")
         print("-" * 100)
         
         timing_gpu = self.benchmark_inference_time_real(warmup_runs, benchmark_runs)
         total_time_gpu = timing_gpu['seg_time_ms'] + timing_gpu['cls_time_ms']
         
-        print(f"\nПо компонентам:")
+        print(f"\nBy component:")
         print(f"  YOLO11n-seg (640x640):        {timing_gpu['seg_time_ms']:>8.2f} ± {timing_gpu['seg_time_std']:>6.2f} ms")
         print(f"  YOLO11n-cls (224x224):        {timing_gpu['cls_time_ms']:>8.2f} ± {timing_gpu['cls_time_std']:>6.2f} ms")
         print(f"  {'─'*50}")
-        print(f"  ВСЕГО (batch size=1):         {total_time_gpu:>8.2f} ms")
+        print(f"  TOTAL (batch size=1):         {total_time_gpu:>8.2f} ms")
         print(f"  Throughput (fps):             {1000/total_time_gpu:>8.2f} fps")
         
-        print("\n[7] БЕНЧМАРК ВРЕМЕНИ INFERENCE (CPU)")
+        print("\n[7] INFERENCE TIME BENCHMARK (CPU)")
         print("-" * 100)
         
         timing_cpu = self.benchmark_cpu_inference(warmup_runs, benchmark_runs)
         total_time_cpu = timing_cpu['seg_time_ms'] + timing_cpu['cls_time_ms']
         
-        print(f"\nПо компонентам:")
+        print(f"\nBy component:")
         print(f"  YOLO11n-seg (640x640):        {timing_cpu['seg_time_ms']:>8.2f} ± {timing_cpu['seg_time_std']:>6.2f} ms")
         print(f"  YOLO11n-cls (224x224):        {timing_cpu['cls_time_ms']:>8.2f} ± {timing_cpu['cls_time_std']:>6.2f} ms")
         print(f"  {'─'*50}")
-        print(f"  ВСЕГО (batch size=1):         {total_time_cpu:>8.2f} ms")
+        print(f"  TOTAL (batch size=1):         {total_time_cpu:>8.2f} ms")
         print(f"  Throughput (fps):             {1000/total_time_cpu:>8.2f} fps")
         if total_time_gpu > 0:
-            print(f"  Ускорение GPU vs CPU:         {total_time_cpu/total_time_gpu:>8.2f}x")
+            print(f"  GPU vs CPU speedup:           {total_time_cpu/total_time_gpu:>8.2f}x")
         
-        print("\n[8] ТРЕБОВАНИЯ К ОБОРУДОВАНИЮ")
+        print("\n[8] HARDWARE REQUIREMENTS")
         print("-" * 100)
         
-        print(f"\nGPU VRAM требования:")
+        print(f"\nGPU VRAM requirements:")
         min_vram = peak_memory_vram * 1.5 / 1024
         rec_vram = peak_memory_vram * 2.5 / 1024
-        print(f"  Минимум (с оптимизацией):     {min_vram:>8.2f} GB")
-        print(f"  Рекомендуется (с запасом):    {rec_vram:>8.2f} GB")
+        print(f"  Minimum (optimized):          {min_vram:>8.2f} GB")
+        print(f"  Recommended (with headroom):  {rec_vram:>8.2f} GB")
         
-        print(f"\nCPU RAM требования:")
+        print(f"\nCPU RAM requirements:")
         min_ram = peak_memory_ram * 2 / 1024
         rec_ram = peak_memory_ram * 4 / 1024
-        print(f"  Минимум (с оптимизацией):     {min_ram:>8.2f} GB")
-        print(f"  Рекомендуется (с запасом):    {rec_ram:>8.2f} GB")
+        print(f"  Minimum (optimized):          {min_ram:>8.2f} GB")
+        print(f"  Recommended (with headroom):  {rec_ram:>8.2f} GB")
         
-        print(f"\nПамять для разных batch sizes (GPU):")
+        print(f"\nMemory for different batch sizes (GPU):")
         for batch in [1, 4, 8, 16, 32]:
             batch_mem = (total_memory + (seg_act + cls_act) * batch) / 1024
             print(f"  Batch size {batch:2d}:            {batch_mem:>8.2f} GB")
         
-        print("\n[9] ХАРАКТЕРИСТИКИ ПРОИЗВОДИТЕЛЬНОСТИ")
+        print("\n[9] PERFORMANCE CHARACTERISTICS")
         print("-" * 100)
         
         if total_flops and total_flops > 0:
             tflops_gpu = total_flops / (total_time_gpu / 1000) if total_time_gpu > 0 else 0
             tflops_cpu = total_flops / (total_time_cpu / 1000) if total_time_cpu > 0 else 0
-            print(f"\nВычислительная пропускная способность:")
+            print(f"\nComputational throughput:")
             print(f"  GPU: {tflops_gpu:>8.2f} TFLOPs/s")
             print(f"  CPU: {tflops_cpu:>8.2f} TFLOPs/s")
             if tflops_cpu > 0:
-                print(f"  Ускорение GPU vs CPU: {tflops_gpu/tflops_cpu:>8.1f}x")
+                print(f"  GPU vs CPU speedup: {tflops_gpu/tflops_cpu:>8.1f}x")
         
-        print(f"\nПиковая память:")
+        print(f"\nPeak memory:")
         print(f"  GPU VRAM: {peak_memory_vram/1024:>8.3f} GB")
         print(f"  CPU RAM:  {peak_memory_ram/1024:>8.3f} GB")
         
-        print(f"\nСкорость обработки:")
+        print(f"\nProcessing speed:")
         print(f"  GPU: {1000/total_time_gpu:>8.2f} fps (1 sample/inference)")
         print(f"  CPU: {1000/total_time_cpu:>8.2f} fps (1 sample/inference)")
         
-        print("\n[10] СРАВНЕНИЕ С MODEL 1 (DeepLabV3Plus + ResNet18)")
+        print("\n[10] COMPARISON WITH MODEL 1 (DeepLabV3Plus + ResNet18)")
         print("-" * 100)
         print(f"\nModel 1 (DeepLabV3Plus + ResNet18):")
-        print(f"  Параметров:                   ~68M")
-        print(f"  VRAM память:                  ~275 MB")
+        print(f"  Parameters:                   ~68M")
+        print(f"  VRAM memory:                  ~275 MB")
         print(f"  GFLOPs:                       ~87")
-        print(f"  GPU время inference:          ~85 ms")
+        print(f"  GPU inference time:           ~85 ms")
         
         print(f"\nModel 5 (YOLO11n-seg + YOLO11n-cls):")
-        print(f"  Параметров:                   ~{total_params/1e6:.1f}M")
-        print(f"  VRAM память:                  ~{peak_memory_vram:.0f} MB")
+        print(f"  Parameters:                   ~{total_params/1e6:.1f}M")
+        print(f"  VRAM memory:                  ~{peak_memory_vram:.0f} MB")
         print(f"  GFLOPs:                       ~{total_flops if total_flops else 'N/A'}")
-        print(f"  GPU время inference:          ~{total_time_gpu:.0f} ms")
+        print(f"  GPU inference time:           ~{total_time_gpu:.0f} ms")
         
         model1_params = 68e6
         model1_vram = 275
         model1_time = 85
         
-        print(f"\nСравнение:")
+        print(f"\nComparison:")
         if total_params < model1_params:
-            print(f"  ✓ Model 5 ЛЕГЧЕ ({100*(1-total_params/model1_params):.1f}% меньше параметров)")
+            print(f"  ✓ Model 5 is lighter ({100*(1-total_params/model1_params):.1f}% fewer parameters)")
         else:
-            print(f"  ✗ Model 5 ТЯЖЕЛЕЕ ({100*(total_params/model1_params-1):.1f}% больше параметров)")
+            print(f"  ✗ Model 5 is heavier ({100*(total_params/model1_params-1):.1f}% more parameters)")
         
         if peak_memory_vram < model1_vram:
-            print(f"  ✓ Model 5 экономнее VRAM ({100*(1-peak_memory_vram/model1_vram):.1f}%)")
+            print(f"  ✓ Model 5 is more VRAM-efficient ({100*(1-peak_memory_vram/model1_vram):.1f}%)")
         else:
-            print(f"  ✗ Model 5 требует больше VRAM ({100*(peak_memory_vram/model1_vram-1):.1f}%)")
+            print(f"  ✗ Model 5 requires more VRAM ({100*(peak_memory_vram/model1_vram-1):.1f}%)")
         
         if total_time_gpu < model1_time:
-            print(f"  ✓ Model 5 БЫСТРЕЕ ({100*(1-total_time_gpu/model1_time):.1f}%)")
+            print(f"  ✓ Model 5 is faster ({100*(1-total_time_gpu/model1_time):.1f}%)")
         else:
-            print(f"  ✗ Model 5 МЕДЛЕННЕЕ ({100*(total_time_gpu/model1_time-1):.1f}%)")
+            print(f"  ✗ Model 5 is slower ({100*(total_time_gpu/model1_time-1):.1f}%)")
         
         print("\n" + "="*100 + "\n")
         
@@ -588,23 +588,23 @@ def main():
     import argparse
     
     parser = argparse.ArgumentParser(
-        description='Реальный расчет параметров inference для Model 5 (YOLO)',
+        description='Real inference parameter calculation for Model 5 (YOLO)',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
-Примеры использования:
+Usage examples:
   python infer_params_model5.py --device cuda
   python infer_params_model5.py --output report_model5.json
   python infer_params_model5.py --device cpu --warmup 5 --benchmark-runs 20
         """
     )
     parser.add_argument('--device', type=str, default='cuda',
-                       help='Устройство (cuda/cpu). Default: cuda')
+                       help='Device (cuda/cpu). Default: cuda')
     parser.add_argument('--output', type=str, default=None,
-                       help='Сохранить отчет в JSON файл')
+                       help='Save the report to a JSON file')
     parser.add_argument('--warmup', type=int, default=3,
-                       help='Количество warmup прогонов. Default: 3')
+                       help='Number of warmup runs. Default: 3')
     parser.add_argument('--benchmark-runs', type=int, default=10,
-                       help='Количество бенчмарк прогонов. Default: 10')
+                       help='Number of benchmark runs. Default: 10')
     
     args = parser.parse_args()
     
@@ -617,7 +617,7 @@ def main():
     if args.output:
         with open(args.output, 'w', encoding='utf-8') as f:
             json.dump(report, f, indent=2, ensure_ascii=False)
-        print(f"✓ Отчет сохранен в: {args.output}")
+        print(f"✓ Report saved to: {args.output}")
 
 if __name__ == "__main__":
     main()

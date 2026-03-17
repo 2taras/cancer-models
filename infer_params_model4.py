@@ -43,7 +43,7 @@ class InferenceParamsCalculator:
         return memory_mb
     
     def calculate_flops_real(self):
-        print("\n[Профилирование] Расчет FLOPs...")
+        print("\n[Profiling] Calculating FLOPs...")
         
         seg_input = torch.randn(1, 3, 512, 512, device=self.device)
         try:
@@ -66,7 +66,7 @@ class InferenceParamsCalculator:
         return seg_flops_total, cls_flops_total
     
     def profile_activation_memory_real(self):
-        print("\n[Профилирование] Память активаций...")
+        print("\n[Profiling] Activation memory...")
         
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
@@ -119,7 +119,7 @@ class InferenceParamsCalculator:
         return seg_activation_mem, cls_activation_mem
     
     def benchmark_inference_time_real(self, warmup_runs=3, benchmark_runs=10):
-        print(f"\n[Профилирование] Время inference ({benchmark_runs} прогонов)...")
+        print(f"\n[Profiling] Inference time ({benchmark_runs} runs)...")
         
         seg_input = torch.randn(1, 3, 512, 512, device=self.device)
         self.seg_model.eval()
@@ -188,49 +188,49 @@ class InferenceParamsCalculator:
         self.build_models()
         
         print("\n" + "="*90)
-        print("РЕАЛЬНЫЙ ОТЧЕТ ПАРАМЕТРОВ INFERENCE - MODEL 4".center(90))
+        print("REAL INFERENCE PARAMETER REPORT - MODEL 4".center(90))
         print("DeepLabV3Plus + ResNet50 + Vision Transformer".center(90))
         print("="*90)
         
-        print("\n[1] ПАРАМЕТРЫ МОДЕЛЕЙ")
+        print("\n[1] MODEL PARAMETERS")
         print("-" * 90)
         
         seg_total, seg_trainable = self.count_parameters(self.seg_model)
         cls_total, cls_trainable = self.count_parameters(self.cls_model)
         
         print(f"\nSegmentation Model (DeepLabV3Plus + ResNet50):")
-        print(f"  Всего параметров:        {seg_total:>15,} ({seg_total/1e6:>8.2f}M)")
-        print(f"  Тренируемых параметров:  {seg_trainable:>15,} ({seg_trainable/1e6:>8.2f}M)")
+        print(f"  Total parameters:        {seg_total:>15,} ({seg_total/1e6:>8.2f}M)")
+        print(f"  Trainable parameters:    {seg_trainable:>15,} ({seg_trainable/1e6:>8.2f}M)")
         
         print(f"\nClassification Model (Vision Transformer):")
-        print(f"  Всего параметров:        {cls_total:>15,} ({cls_total/1e6:>8.2f}M)")
-        print(f"  Тренируемых параметров:  {cls_trainable:>15,} ({cls_trainable/1e6:>8.2f}M)")
+        print(f"  Total parameters:        {cls_total:>15,} ({cls_total/1e6:>8.2f}M)")
+        print(f"  Trainable parameters:    {cls_trainable:>15,} ({cls_trainable/1e6:>8.2f}M)")
         
         total_params = seg_total + cls_total
-        print(f"\nОбщие параметры (обе модели): {total_params:>12,} ({total_params/1e6:>8.2f}M)")
+        print(f"\nCombined parameters (both models): {total_params:>12,} ({total_params/1e6:>8.2f}M)")
         
-        print("\n[2] ПОТРЕБЛЕНИЕ ПАМЯТИ (FP32)")
+        print("\n[2] MEMORY USAGE (FP32)")
         print("-" * 90)
         
         seg_memory = self.calculate_memory_usage(seg_total)
         cls_memory = self.calculate_memory_usage(cls_total)
         total_memory = seg_memory + cls_memory
         
-        print(f"\nВеса моделей:")
+        print(f"\nModel weights:")
         print(f"  Segmentation model:      {seg_memory:>15.2f} MB")
         print(f"  Classification model:    {cls_memory:>15.2f} MB")
-        print(f"  Всего весов:             {total_memory:>15.2f} MB ({total_memory/1024:.2f} GB)")
+        print(f"  Total weights:           {total_memory:>15.2f} MB ({total_memory/1024:.2f} GB)")
         
         seg_act, cls_act = self.profile_activation_memory_real()
-        print(f"\nАктивации (forward pass, batch size=1):")
+        print(f"\nActivations (forward pass, batch size=1):")
         print(f"  Segmentation model:      {seg_act:>15.2f} MB")
         print(f"  Classification model:    {cls_act:>15.2f} MB")
-        print(f"  Всего активаций:         {seg_act + cls_act:>15.2f} MB")
+        print(f"  Total activations:       {seg_act + cls_act:>15.2f} MB")
         
         peak_memory = total_memory + seg_act + cls_act
-        print(f"\nПиковая память (веса + активации): {peak_memory:>12.2f} MB ({peak_memory/1024:.2f} GB)")
+        print(f"\nPeak memory (weights + activations): {peak_memory:>12.2f} MB ({peak_memory/1024:.2f} GB)")
         
-        print("\n[3] ВЫЧИСЛИТЕЛЬНАЯ СЛОЖНОСТЬ (FLOPs)")
+        print("\n[3] COMPUTATIONAL COMPLEXITY (FLOPs)")
         print("-" * 90)
         
         seg_flops, cls_flops = self.calculate_flops_real()
@@ -239,62 +239,62 @@ class InferenceParamsCalculator:
             total_flops = seg_flops + cls_flops
             print(f"\nSegmentation (512x512):  {seg_flops:>15.2f} GFLOPs")
             print(f"Classification (224x224): {cls_flops:>15.2f} GFLOPs")
-            print(f"Всего per inference:     {total_flops:>15.2f} GFLOPs")
+            print(f"Total per inference:     {total_flops:>15.2f} GFLOPs")
         else:
-            print("\n✗ Расчет FLOPs частично не удался")
+            print("\n✗ FLOPs calculation partially failed")
             total_flops = None
         
-        print("\n[4] БЕНЧМАРК ВРЕМЕНИ INFERENCE")
+        print("\n[4] INFERENCE TIME BENCHMARK")
         print("-" * 90)
         
         timing = self.benchmark_inference_time_real(warmup_runs, benchmark_runs)
         total_time = timing['seg_time_ms'] + timing['cls_time_ms']
         
-        print(f"\nПо компонентам:")
+        print(f"\nBy component:")
         print(f"  Segmentation:           {timing['seg_time_ms']:>8.2f} ± {timing['seg_time_std']:>6.2f} ms")
         print(f"  Classification:         {timing['cls_time_ms']:>8.2f} ± {timing['cls_time_std']:>6.2f} ms")
         print(f"  {'─'*50}")
-        print(f"  ВСЕГО (batch size=1):   {total_time:>8.2f}           ms")
+        print(f"  TOTAL (batch size=1):   {total_time:>8.2f}           ms")
         
-        print("\n[5] ТРЕБОВАНИЯ К ОБОРУДОВАНИЮ")
+        print("\n[5] HARDWARE REQUIREMENTS")
         print("-" * 90)
         
-        print(f"\nГПУ память:")
-        print(f"  Минимум (с оптимизацией):   {peak_memory * 1.5 / 1024:>8.2f} GB")
-        print(f"  Рекомендуется (с запасом):  {peak_memory * 2.5 / 1024:>8.2f} GB")
+        print(f"\nGPU memory:")
+        print(f"  Minimum (optimized):        {peak_memory * 1.5 / 1024:>8.2f} GB")
+        print(f"  Recommended (with headroom): {peak_memory * 2.5 / 1024:>8.2f} GB")
         
-        print(f"\nПамять VRAM для разных batch sizes:")
+        print(f"\nVRAM for different batch sizes:")
         for batch in [1, 4, 8, 16, 32]:
             batch_mem = (total_memory + (seg_act + cls_act) * batch) / 1024
             print(f"  Batch size {batch:2d}:  {batch_mem:>8.2f} GB")
         
-        print("\n[6] ХАРАКТЕРИСТИКИ ПРОИЗВОДИТЕЛЬНОСТИ")
+        print("\n[6] PERFORMANCE CHARACTERISTICS")
         print("-" * 90)
         
         if total_flops:
             throughput = total_flops / (total_time / 1000)
-            print(f"\nВычислительная пропускная способность: {throughput:.2f} TFLOPs/s")
+            print(f"\nComputational throughput: {throughput:.2f} TFLOPs/s")
         
-        print(f"Пиковая память:                        {peak_memory/1024:.2f} GB")
-        print(f"Скорость обработки:                    {1000/total_time:.2f} fps")
+        print(f"Peak memory:                           {peak_memory/1024:.2f} GB")
+        print(f"Processing speed:                      {1000/total_time:.2f} fps")
         
-        print("\n[7] РЕКОМЕНДАЦИИ ПО CPU И СИСТЕМНОЙ ПАМЯТИ")
+        print("\n[7] CPU AND SYSTEM MEMORY RECOMMENDATIONS")
         print("-" * 90)
         
-        print(f"\nДля CPU inference (без GPU):")
+        print(f"\nFor CPU inference (without GPU):")
         cpu_time_estimate = total_time * 50
-        print(f"  Предполагаемое время inference: {cpu_time_estimate:.0f} ms ({cpu_time_estimate/1000:.1f} сек)")
-        print(f"  Рекомендуемый CPU: Intel i7/i9 или AMD Ryzen 7/9")
-        print(f"  Минимум ядер: 8 (рекомендуется 12-16)")
+        print(f"  Estimated inference time: {cpu_time_estimate:.0f} ms ({cpu_time_estimate/1000:.1f} s)")
+        print(f"  Recommended CPU: Intel i7/i9 or AMD Ryzen 7/9")
+        print(f"  Minimum cores: 8 (12-16 recommended)")
         
-        print(f"\nДля системной памяти (RAM):")
+        print(f"\nFor system memory (RAM):")
         system_memory_min = peak_memory / 1024 * 1.5 + 4
         system_memory_rec = peak_memory / 1024 * 2.5 + 8
-        print(f"  Минимум: {system_memory_min:.1f} GB")
-        print(f"  Рекомендуется: {system_memory_rec:.1f} GB")
+        print(f"  Minimum: {system_memory_min:.1f} GB")
+        print(f"  Recommended: {system_memory_rec:.1f} GB")
         
-        print(f"\nДля хранения моделей:")
-        print(f"  Требуемое место на диске: {total_memory/1024:.2f} GB")
+        print(f"\nFor model storage:")
+        print(f"  Required disk space: {total_memory/1024:.2f} GB")
         
         print("\n" + "="*90 + "\n")
         
@@ -348,10 +348,10 @@ def main():
     import argparse
     
     parser = argparse.ArgumentParser(
-        description='Реальный расчет параметров inference для Model 4',
+        description='Real inference parameter calculation for Model 4',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
-Примеры использования:
+Usage examples:
   python infer_params_model4.py
   python infer_params_model4.py --device cuda
   python infer_params_model4.py --device cpu --output model4_params.json
@@ -359,13 +359,13 @@ def main():
         """
     )
     parser.add_argument('--device', type=str, default='cuda',
-                       help='Устройство (cuda/cpu). Default: cuda')
+                       help='Device (cuda/cpu). Default: cuda')
     parser.add_argument('--output', type=str, default=None,
-                       help='Сохранить отчет в JSON файл')
+                       help='Save the report to a JSON file')
     parser.add_argument('--warmup', type=int, default=3,
-                       help='Количество warmup прогонов. Default: 3')
+                       help='Number of warmup runs. Default: 3')
     parser.add_argument('--benchmark-runs', type=int, default=10,
-                       help='Количество бенчмарк прогонов. Default: 10')
+                       help='Number of benchmark runs. Default: 10')
     
     args = parser.parse_args()
     
@@ -378,12 +378,12 @@ def main():
     if args.output:
         with open(args.output, 'w', encoding='utf-8') as f:
             json.dump(report, f, indent=2, ensure_ascii=False)
-        print(f"✓ Отчет сохранен в: {args.output}")
+        print(f"✓ Report saved to: {args.output}")
     
     default_output = 'model4_inference_params.json'
     with open(default_output, 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
-    print(f"✓ Отчет также сохранен в: {default_output}")
+    print(f"✓ Report also saved to: {default_output}")
 
 if __name__ == "__main__":
     main()
